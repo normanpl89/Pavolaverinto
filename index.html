@@ -48,6 +48,8 @@ body{touch-action:none}
 html,body{touch-action:none;overscroll-behavior:none}
 #joy{position:fixed;z-index:2;width:110px;height:110px;margin:-55px;border-radius:50%;border:4px solid var(--wall);pointer-events:none}
 #joy i{position:absolute;left:31px;top:31px;width:40px;height:40px;border-radius:50%;background:var(--btn)}
+.confeti{position:fixed;top:-20px;width:10px;height:16px;z-index:4;pointer-events:none;animation:caer 2.6s linear forwards}
+@keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#3f7d3a">
@@ -58,7 +60,7 @@ html,body{touch-action:none;overscroll-behavior:none}
 <div id="joy" hidden><i></i></div>
 <div id="info"><span id="niv"></span><span id="vid"></span><span id="com"></span><button id="ini">Inicio</button></div>
 <div id="area"><canvas id="c"></canvas>
-<div id="msg"><small>Versión 7</small>
+<div id="msg"><small>Versión 11</small>
 <div id="chars">
 <button data-h="pavo"><span>🦃</span>Pavo</button><button data-h="gato"><span>🐱</span>Gato</button>
 <button data-h="perro"><span>🐶</span>Perro</button><button data-h="carro"><span>🚗</span>Carrito</button></div>
@@ -96,7 +98,7 @@ function carve(x,y,d){const nx=x+D[d][0],ny=y+D[d][1];cells[y*W+x]&=~(1<<d);cell
 const inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const actor=(x,y)=>({x,y,px:x,py:y,t:1,dur:190,d:-1});
 function build(){
-  W=Math.min(5+(level>>1),9);H=Math.min(6+(level>>1),11);
+  W=Math.min(4+((level-1)>>1),9);H=Math.min(4+(level>>1),10);
   cells=Array(W*H).fill(15);
   const seen=new Set([0]),st=[[0,0]];
   while(st.length){
@@ -109,25 +111,25 @@ function build(){
   // caminos extra para poder rodear a los policías
   for(let i=0;i<W*H/2;i++){const x=rnd(W),y=rnd(H),d=rnd(4);if(inside(x+D[d][0],y+D[d][1]))carve(x,y,d)}
   me=actor(0,0);cops=[];
-  const n=Math.min(1+Math.floor((level-1)/3),3);
+  const n=Math.min(Math.ceil((level-1)/3),3);
   while(cops.length<n){
     const x=rnd(W),y=rnd(H);
     if(x+y>W/2+2&&(x<W-1||y<H-1)){const c=actor(x,y);c.dur=Math.max(350,700-level*30);cops.push(c)}
   }
   gates=[];enter=0;
-  for(let i=0;i<300&&gates.length<Math.min(1+(level>>1),5);i++){
+  for(let i=0;i<300&&gates.length<Math.min((level-1)>>1,5);i++){
     const x=rnd(W),y=rnd(H),d=1+rnd(2);
     if(x+y>1&&inside(x+D[d][0],y+D[d][1])&&open(x,y,d)&&!gates.some(q=>q.x===x&&q.y===y))gates.push({x,y,d,off:rnd(5000),shut:false});
   }
   food=[];got=[0,0];
-  const total=Math.min(5+level,12);
+  const total=Math.min(2+level,12);
   while(food.length<total){
     const x=rnd(W),y=rnd(H);
     if(x+y>0&&!(x===W-1&&y===H-1)&&!food.some(q=>q.x===x&&q.y===y))food.push({x,y,k:food.length%2});
   }
   scene3d();resize();hud();
 }
-function hud(){$('niv').textContent='Nivel '+level;$('vid').textContent='❤️'.repeat(lives??3);$('com').textContent='🍟'+got[0]+' 🧃'+got[1]}
+function hud(){$('niv').textContent=mundo().n+' · Nivel '+level;$('vid').textContent='❤️'.repeat(lives??3);$('com').textContent='🍟'+got[0]+' 🧃'+got[1]}
 function resize(){
   const a=$('area'),w=a.clientWidth,h=a.clientHeight;
   if(!w||!h)return;
@@ -232,20 +234,54 @@ function linterna(p){
   const h=new THREE.Mesh(new THREE.CircleGeometry(1,16,-Math.PI/2-.45,.9),new THREE.MeshBasicMaterial({color:0xffe600,transparent:true,opacity:.45,depthWrite:false}));
   h.rotation.x=-Math.PI/2;h.position.y=.04;p.add(h);p.userData.haz=h;
 }
+const MUNDOS=[
+  {n:'🌾 Granja',cielo:'#bfe3f2',f:[0xe9c873,0xf6dc8b],w:[0x3f7d3a,0x74b85a],luz:.75,sol:.7},
+  {n:'🏖️ Playa',cielo:'#4fc3e8',f:[0xf3d9a0,0xfbe7b8],w:[0x0e7c9b,0x42c6c6],luz:.8,sol:.75},
+  {n:'⛄ Nieve',cielo:'#8fa9c9',f:[0xdcecf7,0xf4fbff],w:[0x4a7fb5,0xffffff],luz:.65,sol:.45,copos:0xffffff},
+  {n:'🌙 Noche',cielo:'#27356b',f:[0xaab4ee,0xc3ccff],w:[0x4527a0,0xffd54f],luz:.95,sol:.55,copos:0xfff275}];
+const mundo=(l=level)=>MUNDOS[Math.floor((l-1)/2)%MUNDOS.length];
+let copos=[];
+function aplausos(){
+  if(!au)return;
+  const n=au.sampleRate*.03|0,buf=au.createBuffer(1,n,au.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  for(let i=0;i<130;i++){
+    const t=au.currentTime+Math.random()*2.6,o=au.createBufferSource(),fil=au.createBiquadFilter(),v=au.createGain();
+    o.buffer=buf;fil.type='bandpass';fil.frequency.value=900+Math.random()*1400;fil.Q.value=.8;
+    v.gain.value=.5*Math.min(1,(au.currentTime+2.8-t));
+    o.connect(fil);fil.connect(v);v.connect(au.destination);o.start(t);
+  }
+}
+function fiesta(){
+  aplausos();
+  const col=['#e53935','#fdd835','#43a047','#1e88e5','#8e24aa','#fb8c00'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');c.className='confeti';
+    c.style.left=Math.random()*100+'vw';c.style.background=col[i%col.length];c.style.animationDelay=Math.random()*.8+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),3800);
+  }
+  [523,659,784,1047,784,1047].forEach((n,i)=>tono(n,n,i===5?.45:.14,.2,'triangle',i*.14));
+}
 function scene3d(){
   if(scene)scene.traverse(m=>{if(m.geometry){m.geometry.dispose();m.material.dispose()}});
   scene=new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff,0x66774c,.75));
-  const sun=new THREE.DirectionalLight(0xfff1d0,.7);sun.position.set(W/2-4,10,H/2-3);sun.target.position.set(W/2,0,H/2);
+  const mu=mundo();document.body.style.background=mu.cielo;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x66774c,mu.luz));
+  const sun=new THREE.DirectionalLight(0xfff1d0,mu.sol);sun.position.set(W/2-4,10,H/2-3);sun.target.position.set(W/2,0,H/2);
   Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,far:40});sun.shadow.mapSize.set(1024,1024);
   scene.add(sun,sun.target);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    M(scene,box(1,.2,1),(x+y)%2?0xe9c873:0xf6dc8b,x+.5,-.1,y+.5);
-    const wall=(a,b,h)=>{M(scene,box(a?1.14:.14,.42,a?.14:1.14),0x3f7d3a,b,.21,h);M(scene,box(a?1.14:.16,.08,a?.16:1.14),0x74b85a,b,.46,h)};
+    M(scene,box(1,.2,1),mu.f[(x+y)%2],x+.5,-.1,y+.5);
+    const wall=(a,b,h)=>{M(scene,box(a?1.14:.14,.42,a?.14:1.14),mu.w[0],b,.21,h);M(scene,box(a?1.14:.16,.08,a?.16:1.14),mu.w[1],b,.46,h)};
     if(!open(x,y,0))wall(true,x+.5,y);
     if(!open(x,y,3))wall(false,x,y+.5);
     if(y===H-1)wall(true,x+.5,H);
     if(x===W-1)wall(false,W,y+.5);
+  }
+  copos=[];
+  if(mu.copos)for(let i=0;i<35;i++){
+    const c=new THREE.Mesh(ball(.028),new THREE.MeshBasicMaterial({color:mu.copos}));
+    c.position.set(Math.random()*W,Math.random()*2,Math.random()*H);scene.add(c);copos.push(c);
   }
   corn=new THREE.Group();corn.position.set(W-.5,0,H-.5);scene.add(corn);
   M(corn,box(.82,.55,.7),0xfff0d0,0,.28,-.08);
@@ -289,6 +325,7 @@ function draw(){
   const now=performance.now();
   place(mT,me,now);mT.visible=!(safe>0&&playing&&now%200<90);
   guia();
+  copos.forEach((c,i)=>{c.position.y-=.005;if(c.position.y<0)c.position.y=2;c.position.x+=Math.sin(now/600+i)*.003});
   cops.forEach((c,i)=>{place(mC[i],c,now);
     let n=0,x=c.x,y=c.y,d=c.d<0?2:c.d;
     while(n<2&&free(x,y,d)){x+=D[d][0];y+=D[d][1];n++}
@@ -304,9 +341,9 @@ function update(dt){
   if(enter>0){
     enter-=dt;me.t=1;
     if(enter<=0){
-      const done=level;level++;
+      const done=level;level++;fiesta();
       try{localStorage.setItem('pavo',level)}catch(e){}
-      show('¡Llegaste a la casita! 🏠 Nivel '+done+' completado 🎉 Juntaste '+got[0]+' 🍟 y '+got[1]+' 🧃','Siguiente nivel',start,'Repetir nivel',()=>{level=done;start()});
+      show('¡Llegaste a la casita! 🏠 Nivel '+done+' completado 🎉 Juntaste '+got[0]+' 🍟 y '+got[1]+' 🧃'+(mundo(done)!==mundo()?'. ¡Nuevo mundo: '+mundo().n+'!':''),'Siguiente nivel',start,'Repetir nivel',()=>{level=done;start()});
     }
     return;
   }
@@ -376,7 +413,7 @@ $('a').onclick=()=>{$('msg').hidden=true;$('chars').hidden=true;playing=true;
 document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>pick(b.dataset.h));
 try{hero=localStorage.getItem('heroe')||'pavo'}catch(e){}
 pick(hero);
-$('ini').onclick=()=>{$('chars').hidden=false;show('Elige tu personaje','Jugar',start)};
+$('ini').onclick=()=>{$('chars').hidden=false;show('Elige tu personaje','Jugar',start,'Empezar en nivel 1',()=>{level=1;try{localStorage.setItem('pavo',1)}catch(e){}start()})};
 lives=3;safe=1500;build();requestAnimationFrame(loop);
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
