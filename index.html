@@ -34,6 +34,9 @@ canvas{border-radius:0;display:block}
 #info button{font-size:15px;min-height:30px;min-width:0;padding:2px 10px}
 #info{white-space:nowrap;gap:10px;align-items:center}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3f7d3a">
+<link rel="icon" href="icon-192.png">
 </head>
 <body>
 <h1>El pavo escapista 🦃</h1>
@@ -304,5 +307,6 @@ pick(hero);
 $('ini').onclick=()=>{$('chars').hidden=false;show('Elige tu personaje','Jugar',start)};
 lives=3;safe=1500;build();requestAnimationFrame(loop);
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
