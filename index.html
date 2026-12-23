@@ -114,7 +114,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 #8f2a1a}
 </div>
 <div id="info"><span id="niv"></span><span id="vid"></span><span id="com"></span><button id="ini">Inicio</button></div>
 <div id="area"><canvas id="c"></canvas>
-<div id="msg"><small>Versión 16</small>
+<div id="msg"><small>Versión 17</small>
 <h2>El pavo escapista</h2>
 <div id="chars">
 <button data-h="pavo"><span>🦃</span>Pavo</button><button data-h="gato"><span>🐱</span>Gato</button>
@@ -380,7 +380,7 @@ document.querySelectorAll('#platos button').forEach(b=>b.onclick=()=>{
   document.body.appendChild(c);c.getBoundingClientRect();$('animal').classList.add('abre');
   c.style.left=d.left+d.width/2-24+'px';c.style.top=d.top+d.height/2+'px';c.style.transform='scale(.4)';
   setTimeout(()=>{
-    c.remove();espera=false;panza++;comer(b.textContent==='🧃');
+    c.remove();espera=false;panza++;comer(b.textContent==='🧃');gracias();
     const m=$('animal');m.classList.remove('feliz','abre','mastica');void m.offsetWidth;m.classList.add('feliz','mastica');
     $('cara').textContent=['😊','😄','🥰','😍','🤩'][Math.min(panza-1,4)];
     $('barra').firstChild.style.width=panza*20+'%';
@@ -410,6 +410,12 @@ function dibujo(h){
   const alas=h==='pavo'?E(48,148,20,32,'#6e4222','ala')+E(152,148,20,32,'#6e4222','ala'):'';
   return atras+E(78,190,18,9,h==='pavo'?'#f6a623':color)+E(122,190,18,9,h==='pavo'?'#f6a623':color)+
     `<g class="cuerpo">${E(100,148,52,42,color)}${E(100,158,30,26,'#fff1dc')}${alas}${cabeza}${C(100,88,52,color)}${orejas}${ojos(78)}${mejillas(105)}${cara}</g>`;
+}
+function gracias(){
+  try{
+    const v=new SpeechSynthesisUtterance('Thank you!');v.lang='en-US';v.pitch=1.7;v.rate=1.05;
+    speechSynthesis.cancel();speechSynthesis.speak(v);
+  }catch(e){}
 }
 function scene3d(){
   if(scene)scene.traverse(m=>{if(m.geometry){m.geometry.dispose();m.material.dispose()}});
